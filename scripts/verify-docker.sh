@@ -14,7 +14,6 @@ trap cleanup EXIT
 docker build -t "$IMAGE" .
 
 hash=$(printf 'verify-password' | npx --no-install tsx src/server/cli/hash-password.ts 2>/dev/null)
-hash=${hash//\'/} # `docker run -e` does not strip the .env quoting
 totp=$(npx --no-install tsx src/server/cli/totp-generate.ts 2>/dev/null)
 secrets=$(npx --no-install tsx src/server/cli/generate-secrets.ts 2>/dev/null)
 

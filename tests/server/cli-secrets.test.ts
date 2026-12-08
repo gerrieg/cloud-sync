@@ -13,15 +13,17 @@ import { FakeClock, TEST_ENCRYPTION_KEY, TEST_SESSION_SECRET } from '../helpers/
 
 describe('CLI secret helpers', () => {
   describe('generatePasswordHash', () => {
-    it('produces a bcrypt hash that the login accepts for that password only', async () => {
-      const hash = await generatePasswordHash('correct-horse-battery-staple');
+    it('produces a Base64-encoded bcrypt hash that the login accepts for that password only', async () => {
+      const encoded = await generatePasswordHash('correct-horse-battery-staple');
+      expect(encoded).not.toContain('$');
+      const config = parseConfig({ ...validEnv(), USER_PASSWORD_HASH: encoded });
 
       await expect(
         verifyAdminCredentials({
           username: 'admin',
           password: 'correct-horse-battery-staple',
           expectedUsername: 'admin',
-          expectedPasswordHash: hash,
+          expectedPasswordHash: config.userPasswordHash,
         }),
       ).resolves.toBe(true);
       await expect(
@@ -29,15 +31,15 @@ describe('CLI secret helpers', () => {
           username: 'admin',
           password: 'wrong',
           expectedUsername: 'admin',
-          expectedPasswordHash: hash,
+          expectedPasswordHash: config.userPasswordHash,
         }),
       ).resolves.toBe(false);
     });
 
     it('is accepted by the config as USER_PASSWORD_HASH', async () => {
-      const hash = await generatePasswordHash('s3cret-pass');
-      const config = parseConfig({ ...validEnv(), USER_PASSWORD_HASH: hash });
-      expect(config.userPasswordHash).toBe(hash);
+      const encoded = await generatePasswordHash('s3cret-pass');
+      const config = parseConfig({ ...validEnv(), USER_PASSWORD_HASH: encoded });
+      expect(config.userPasswordHash).toBe(Buffer.from(encoded, 'base64').toString('utf8'));
     });
 
     it('rejects an empty password', async () => {
@@ -121,7 +123,7 @@ describe('CLI secret helpers', () => {
 function validEnv(): Record<string, string> {
   return {
     USER_NAME: 'admin',
-    USER_PASSWORD_HASH: '$2b$04$' + 'a'.repeat(53),
+    USER_PASSWORD_HASH: Buffer.from('$2b$04$' + 'a'.repeat(53)).toString('base64'),
     TOTP_SECRET: 'JBSWY3DPEHPK3PXP',
     SESSION_SECRET: TEST_SESSION_SECRET,
     ENCRYPTION_KEY: TEST_ENCRYPTION_KEY,

@@ -11,7 +11,8 @@ export async function generatePasswordHash(password: string): Promise<string> {
   if (password.length === 0) {
     throw new Error('The password must not be empty');
   }
-  return bcryptjs.hash(password, BCRYPT_COST);
+  const hash = await bcryptjs.hash(password, BCRYPT_COST);
+  return Buffer.from(hash).toString('base64');
 }
 
 export interface TotpSetup {

@@ -7,8 +7,8 @@ async function main(): Promise<void> {
     throw new Error('The passwords do not match');
   }
   const hash = await generatePasswordHash(password);
-  console.error('Add this line to your .env (the single quotes keep Docker Compose from expanding the "$"):\n');
-  console.log(`USER_PASSWORD_HASH='${hash}'`);
+  console.error('Add this line to your .env:\n');
+  console.log(`USER_PASSWORD_HASH=${hash}`);
 }
 
 main().catch((error: unknown) => {

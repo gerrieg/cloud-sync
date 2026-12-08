@@ -30,9 +30,17 @@ export class ConfigError extends Error {
 const BCRYPT_HASH_PATTERN = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
 const HEX_32_BYTES_PATTERN = /^[0-9a-fA-F]{64}$/;
 const BASE32_PATTERN = /^[A-Z2-7]+=*$/i;
-const BASE64_PATTERN = /^[A-Za-z0-9+/]+=*$/;
+const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
 const MIN_SESSION_SECRET_LENGTH = 32;
 const MIN_TOTP_SECRET_BYTES = 10;
+
+function parsePasswordHash(raw: string): string | null {
+  if (raw.length % 4 !== 0 || !BASE64_PATTERN.test(raw)) {
+    return null;
+  }
+  const decoded = Buffer.from(raw, 'base64').toString('utf8');
+  return BCRYPT_HASH_PATTERN.test(decoded) ? decoded : null;
+}
 
 function parseEncryptionKey(raw: string): Buffer | null {
   if (HEX_32_BYTES_PATTERN.test(raw)) {
@@ -71,11 +79,19 @@ export function parseConfig(env: Record<string, string | undefined>): AppConfig 
     issues.push('USER_NAME is required and must be non-empty');
   }
 
-  const userPasswordHash = env.USER_PASSWORD_HASH?.trim() ?? '';
-  if (!userPasswordHash) {
+  const rawPasswordHash = env.USER_PASSWORD_HASH?.trim() ?? '';
+  let userPasswordHash = '';
+  if (!rawPasswordHash) {
     issues.push('USER_PASSWORD_HASH is required');
-  } else if (!BCRYPT_HASH_PATTERN.test(userPasswordHash)) {
-    issues.push('USER_PASSWORD_HASH must be a valid bcrypt hash ($2a$, $2b$, or $2y$)');
+  } else {
+    const parsedHash = parsePasswordHash(rawPasswordHash);
+    if (!parsedHash) {
+      issues.push(
+        'USER_PASSWORD_HASH must be a Base64-encoded bcrypt hash ($2a$, $2b$, or $2y$). Generate one with: npm run auth:hash-password',
+      );
+    } else {
+      userPasswordHash = parsedHash;
+    }
   }
 
   const rawTotpSecret = env.TOTP_SECRET?.trim() ?? '';

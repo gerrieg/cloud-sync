@@ -65,7 +65,7 @@ export function createTestContext(options?: {
 }): TestContext {
   const config = parseConfig({
     USER_NAME: TEST_USERNAME,
-    USER_PASSWORD_HASH: TEST_PASSWORD_HASH,
+    USER_PASSWORD_HASH: Buffer.from(TEST_PASSWORD_HASH).toString('base64'),
     TOTP_SECRET: TEST_TOTP_SECRET,
     SESSION_SECRET: TEST_SESSION_SECRET,
     ENCRYPTION_KEY: TEST_ENCRYPTION_KEY,

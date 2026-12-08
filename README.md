@@ -14,7 +14,7 @@ npm run auth:totp-generate        # -> TOTP_SECRET + QR-Code für die Authentica
 npm run auth:generate-secrets     # -> SESSION_SECRET und ENCRYPTION_KEY
 ```
 
-Die ausgegebenen Zeilen kommen in die `.env`. `TOTP_SECRET` ist optional: Bleibt es leer, fragt der Login nur Benutzername und Passwort ab und zeigt kein Feld für den Authenticator-Code. Lass es nur leer, wenn die App nicht öffentlich erreichbar ist oder ein anderer Schutz davorsitzt (z. B. VPN oder Reverse-Proxy-Auth). Den bcrypt-Hash dabei in einfachen Anführungszeichen lassen (`USER_PASSWORD_HASH='$2b$...'`), sonst expandiert Docker Compose das `$`.
+Die ausgegebenen Zeilen kommen in die `.env`. `USER_PASSWORD_HASH` wird dabei Base64-codiert gespeichert, sodass kein `$`-Escaping in Docker Compose oder Container-Managern nötig ist. `TOTP_SECRET` ist optional: Bleibt es leer, fragt der Login nur Benutzername und Passwort ab und zeigt kein Feld für den Authenticator-Code. Lass es nur leer, wenn die App nicht öffentlich erreichbar ist oder ein anderer Schutz davorsitzt (z. B. VPN oder Reverse-Proxy-Auth).
 `GOOGLE_CLIENT_ID` und `GOOGLE_CLIENT_SECRET` besorgst du wie unten beschrieben. Danach:
 
 ```bash

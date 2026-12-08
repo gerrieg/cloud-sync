@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ConfigError, parseConfig } from '../../src/server/config.js';
 
 const VALID_BCRYPT_HASH = bcrypt.hashSync('super-secret-password', 4);
+const VALID_BCRYPT_HASH_B64 = Buffer.from(VALID_BCRYPT_HASH).toString('base64');
 const VALID_TOTP_SECRET = 'JBSWY3DPEHPK3PXP'; // standard RFC 4648 base32 test secret
 const VALID_SESSION_SECRET = 'a'.repeat(32);
 const VALID_ENCRYPTION_KEY_HEX = '0123456789abcdef'.repeat(4); // 64 hex chars = 32 bytes
@@ -10,7 +11,7 @@ const VALID_ENCRYPTION_KEY_HEX = '0123456789abcdef'.repeat(4); // 64 hex chars =
 function makeValidEnv(overrides: Record<string, string | undefined> = {}): Record<string, string | undefined> {
   return {
     USER_NAME: 'admin',
-    USER_PASSWORD_HASH: VALID_BCRYPT_HASH,
+    USER_PASSWORD_HASH: VALID_BCRYPT_HASH_B64,
     TOTP_SECRET: VALID_TOTP_SECRET,
     SESSION_SECRET: VALID_SESSION_SECRET,
     ENCRYPTION_KEY: VALID_ENCRYPTION_KEY_HEX,
@@ -66,8 +67,13 @@ describe('parseConfig', () => {
     expect(() => parseConfig(env)).toThrow(/SESSION_SECRET/);
   });
 
-  it('fails fast when USER_PASSWORD_HASH is not a valid bcrypt hash', () => {
-    const env = makeValidEnv({ USER_PASSWORD_HASH: 'plaintext-password' });
+  it.each([
+    ['plaintext', 'plaintext-password'],
+    ['raw bcrypt hash', VALID_BCRYPT_HASH],
+    ['invalid base64', 'not-base64!!!'],
+    ['base64 non-bcrypt', Buffer.from('plain-password').toString('base64')],
+  ])('fails fast when USER_PASSWORD_HASH is %s', (_label, value) => {
+    const env = makeValidEnv({ USER_PASSWORD_HASH: value });
 
     expect(() => parseConfig(env)).toThrow(ConfigError);
     expect(() => parseConfig(env)).toThrow(/USER_PASSWORD_HASH/);
